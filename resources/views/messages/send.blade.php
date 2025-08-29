@@ -61,7 +61,7 @@
                     </div>
 
                     <div class="flex justify-end">
-                        <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md shadow hover:bg-blue-700">
+                        <button type="submit" class="">
                             Enviar
                         </button>
                     </div>

@@ -6,14 +6,23 @@ use App\Factories\MessageServiceFactory;
 use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+
 
 class MessageController extends Controller
 {
+
     public function store(Request $request)
     {
+        Log::info('Iniciando envío de mensaje', [
+            'platform' => $request->platform,
+            'recipients' => $request->recipients,
+            'has_file' => $request->hasFile('file'),
+        ]);
+
         $recipients = array_map('trim', explode(',', $request->recipients[0]));
         $request->merge(['recipients' => $recipients]);
-        
+
         $request->validate([
             'platform' => 'required|in:telegram,whatsapp,discord,slack',
             'recipients' => 'required|array|min:1',
@@ -22,17 +31,21 @@ class MessageController extends Controller
             'file' => 'nullable|file|max:10240',
         ]);
 
-        $filePath = $request->hasFile('file') 
-            ? $request->file('file')->store('messages') 
-            : null;
+        $filePath = null;
+        if ($request->hasFile('file')) {
+            $storedPath = $request->file('file')->store('messages'); 
+            $filePath = str_replace('\\', '/', storage_path('app/private/' . $storedPath));
+            Log::info("Archivo guardado en storage", ['path' => $filePath]);
+        }
 
-        // Usar el Factory
         $service = MessageServiceFactory::make($request->platform);
 
-        // Enviar mensajes
+        Log::info("Usando servicio", ['class' => get_class($service)]);
+
         $service->sendMassMessage($request->recipients, $request->content, $filePath);
 
-        // Guardar en BD
+        Log::info("Mensajes enviados, guardando en BD");
+
         Message::create([
             'user_id' => Auth::id(),
             'platform' => $request->platform,
@@ -41,6 +54,15 @@ class MessageController extends Controller
             'file_path' => $filePath,
         ]);
 
-        return redirect()->route('sent.index')->with('success', 'Mensaje enviado correctamente');
+        Log::info("Proceso completado OK");
+
+        return redirect()->route('messages.create')->with('success', 'Mensaje enviado correctamente');
     }
+
+
+    public function create()
+    {
+        return view('messages.send');
+    }
+
 }
