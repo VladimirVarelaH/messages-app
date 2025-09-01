@@ -10,7 +10,6 @@ class SlackService implements MessageServiceInterface
 {
     public function __construct()
     {
-        // No necesitamos token ni llamadas externas
     }
 
     public function sendMessage(string $recipient, string $content, ?string $filePath = null): bool
