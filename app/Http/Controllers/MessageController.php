@@ -28,8 +28,17 @@ class MessageController extends Controller
             'file' => 'nullable|file|max:10240',
         ]);
 
-        $recipients = array_map('trim', explode(',', $request->recipients[0]));
+        // $recipients = array_map('trim', explode(',', $request->recipients[0]));
+        // $request->merge(['recipients' => $recipients]);
+        $recipients = $request->recipients;
+
+        if (count($recipients) === 1 && str_contains($recipients[0], ',')) {
+            // Si es un string separado por comas, divídelo
+            $recipients = array_map('trim', explode(',', $recipients[0]));
+        }
+
         $request->merge(['recipients' => $recipients]);
+
 
 
         $filePath = null;
@@ -57,6 +66,9 @@ class MessageController extends Controller
 
         Log::info("Proceso completado OK");
 
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Mensaje enviado correctamente'], 200);
+        }
         return redirect()->route('messages.create')->with('success', 'Mensaje enviado correctamente');
     }
 
