@@ -4,7 +4,7 @@
             {{ __('Contactos') }}
         </h2>
         <br>
-        <a href="https://t.me/mediamobbot" target="_blank">
+        <a href="{{ $bot_url }}" target="_blank">
             Register new contact
         </a>
 

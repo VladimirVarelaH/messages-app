@@ -11,7 +11,8 @@ class ContactController extends Controller
     public function index()
     {
         $contacts = \App\Models\Contact::where('platform', 'telegram')->latest()->get();
-        return view('contacts.index', compact('contacts'));
+        $bot_url = config('services.telegram.bot_url');
+        return view('contacts.index', compact('contacts', 'bot_url'));
     }
 
     public function syncTelegram()

@@ -7,55 +7,191 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## About Laravel
+# Messages App
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Aplicación web desarrollada en [Laravel](https://laravel.com/) para la gestión y envío de mensajes a través de múltiples servicios (Slack, Telegram, Discord, WhatsApp).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Características
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Autenticación de usuarios (registro, login, recuperación de contraseña)
+- Gestión de contactos y mensajes
+- Integración con servicios externos: Slack, Telegram, Discord, WhatsApp
+- API RESTful y rutas web
+- Pruebas unitarias y funcionales con Pest
+- Migraciones para la base de datos
 
-## Learning Laravel
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Instalación
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+1. Clona el repositorio:
+```sh
+git clone <url-del-repositorio>
+cd messages-app
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+2. Instala dependencias:
+```sh
+composer install
+npm install
+```
 
-## Laravel Sponsors
+3. Copia el archivo de entorno y configura tus variables:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```sh
+cp .env.example .env
+php artisan key:generate
+   ```
 
-### Premium Partners
+4. Ejecuta migraciones y seeders:
+```sh
+php artisan migrate
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+5. Inicia el servidor de desarrollo:
+```sh
+php artisan serve --port=8080
+```
 
-## Contributing
+## Pruebas
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Ejecuta las pruebas con Pest:
+```sh
+php artisan test
+```
 
-## Code of Conduct
+## Configuración del Bot de Telegram 🤖
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. Crea un nuevo bot usando [BotFather](https://t.me/BotFather) en Telegram:
+   - Escribe `/start` y luego `/newbot`.
+   - Asigna un nombre y un **username único** (debe terminar en `bot`, como `DoeBot`).
+   - BotFather te proporcionará un **token de acceso (bot token)** y una **url (bot url)**.
 
-## Security Vulnerabilities
+2. Copia las variables y pegalas en el .env
+3. Detén la ejecución, borra el caché y vuelve a ejecutar la aplicación
+```sh
+php artisan config:clear
+php artisan serve --port=8080
+``` 
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Rutas personalizadas
 
-## License
+### Web (`routes/web.php`)
+- GET  /send → formulario de envío de mensajes (`messages.create`)
+- POST /send → enviar mensaje (`messages.store`)
+- GET  /sent → ver mensajes enviados (`messages.sent`)
+- GET  /contacts → listar contactos (`contacts.index`)
+- POST /contacts/sync/telegram → sincronizar contactos desde Telegram (`contacts.sync.telegram`)
+- GET  /file/{filename} → descargar/visualizar archivo adjunto (`messages.file`)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### API (`routes/api.php`)
+- POST /api/send → enviar mensajes vía API (`messages.api.store`)
+
+## Uso
+Para comenzar a usar la aplicación se deben seguir los siguientes pasos
+1. Ve a *[Contacts](http://127.0.0.1:8080/contacts)*
+2. Presiona en *Register new contact*, esto te redigirá a tu bot
+3. Comienza un chat con el bot, así Telegram alacenará el ID de tu cuenta
+4. Vuelve a la plataforma y presiona *Sync Telegram Contacts*
+5. Una vez que puedas ver el ID de tu cuenta puedes copiarlo y llevarlo a *[Send](http://127.0.0.1:8080/send)*
+6. Slecciona *Telegram* en *Plataforma*, pega el ID de la cuenta en *Destinatarios* y completa tu mensaje.
+7. Podrás verificar el estado de tu mensaje enviado desde la vista de *[Sent](http://127.0.0.1:8080/sent)*  
+*Los mensajes también quedan registrados en el archivo `laravel.log` mediante el Logger de Laravel*
+
+## Uso de la API
+Hay un archivo `requests.http` que ta tiene todo preparado para enviar mensajes via API, el sistema reconoce el llamado desde la API por sus encabezados y gestiona la respuesta en formato JSON
+```http
+POST http://localhost:8080/api/send HTTP/1.1
+Content-Type: application/json
+Accept: application/json
+
+
+{
+  "platform": "telegram",
+  "recipients": ["7819500185", "1234567890"],
+  "content": "Hello from MediaMob"
+}
+```
+
+## Consideraciones
+* Los mensajes sólo se envían realmente via **Telegram**, las demás sólo se almacenan en la DB y en el archivo de logs.
+* El usuario sólo podrá ver los mensajes enviados por él dentro de la aplicación.
+* Los mensajes enviados por vía API sólo son visibles en la DB, ya que son mensajes anónimos que no pertenecen a nigún usuario.
+
+## Arquitectura y Patrones de Diseño
+Para la gestión del envío de mensajes se implementó el patrón Factory + Strategy, recomendado en el enunciado del challenge.
+
+### Strategy
+* Se definió una interfaz común `MessageServiceInterface` con los métodos `sendMessage` y `sendMassMessage`.
+* Cada servicio de mensajería (`TelegramService`, `WhatsAppService`, `DiscordService`, `SlackService`) implementa esta interfaz con su propia lógica.
+* Esto asegura bajo acoplamiento y permite extender fácilmente la aplicación añadiendo nuevos servicios sin modificar el resto del código.
+
+### Factory
+* La clase `MessageServiceFactory` centraliza la creación de instancias de servicios según la plataforma solicitada.
+* De esta forma, el controlador solo necesita pedirle a la fábrica el servicio adecuado, sin preocuparse por los detalles de implementación.
+
+### Ejemplo
+```php
+// Interfaz común
+interface MessageServiceInterface {
+    public function sendMessage(string $recipient, string $content, ?string $filePath = null): bool;
+    public function sendMassMessage(array $recipients, string $content, ?string $filePath = null): bool;
+}
+
+// Implementación de un servicio real (Telegram)
+class TelegramService implements MessageServiceInterface {
+    public function sendMessage(string $recipient, string $content, ?string $filePath = null): bool {
+        // Llamada a la API de Telegram
+    }
+    public function sendMassMessage(array $recipients, string $content, ?string $filePath = null): bool {
+        foreach ($recipients as $recipient) {
+            $this->sendMessage($recipient, $content, $filePath);
+        }
+        return true;
+    }
+}
+
+// Factory para seleccionar el servicio
+class MessageServiceFactory {
+    public static function make(string $platform): MessageServiceInterface {
+        return match($platform) {
+            'telegram' => new TelegramService(),
+            'whatsapp' => new WhatsAppService(),
+            'discord'  => new DiscordService(),
+            'slack'    => new SlackService(),
+            default    => throw new \Exception("Plataforma no soportada: {$platform}"),
+        };
+    }
+}
+```
+### Beneficios
+* **Extensibilidad:** añadir un nuevo servicio solo requiere crear una clase que implemente la interfaz y registrarla en la fábrica.
+* **Mantenibilidad:** el código de los controladores permanece limpio, ya que no contienen lógica de selección ni detalles de implementación.
+* **Buenas prácticas:** se asegura separación de responsabilidades y se favorece el bajo acoplamiento.
+
+## Sistema de Autenticación
+Para la autenticación de usuarios se utilizó [Laravel Breeze](https://laravel.com/docs/11.x/starter-kits#laravel-breeze), ya que es un starter kit liviano y sencillo que provee:
+* Autenticación básica con login, registro, restablecimiento de contraseña y verificación de email.
+* Vistas minimalistas con Blade y TailwindCSS listas para usar.
+* Integración simple con el sistema de rutas y controladores de Laravel.
+* Mayor flexibilidad para extender o personalizar el flujo de autenticación.
+
+La decisión de usar Breeze en lugar de Jetstream o Fortify se tomó porque:
+* **Jetstream** incluye funcionalidades más avanzadas (equipos, perfiles, API tokens) que no eran necesarias para este challenge y agregarían complejidad innecesaria.
+* **Fortify** provee solo el backend de autenticación, por lo que habría que construir desde cero las vistas y lógica de frontend.
+* **Breeze** ofrece un balance ideal: autenticación lista para usar, integración directa con Blade y Tailwind, y simplicidad para personalizar según lo requerido.
+En este proyecto se instaló Breeze con las vistas basadas en Blade, las cuales se integraron al flujo de navegación de la aplicación (`/login`, `/register`, `/forgot-password`, etc.).
+## Mejoras
+En fiunción del tiempo no se agregaron todas las funcionalidades deseadas, pero se podrían implementar las siguientes funcionalidades en un futuro:
+* Sistema de roles, con un administrador que monitoreé el trabajo realizado con la plataforma.
+* Integración con Slack y Discord, por lo que vi el envío vía API no es tan complejo, pero por un problema con el sistema para adjuntar archivos a los mensajes en Slack desistí de su integración.
+* La integración con WhatsApp es un poco más compleja, ya que se necesitaría una cuenta verificada para añadir una aplicación a Meta, desde esta aplicación se debería generar un Template de notificación y solicitar su aprobación por parte de Meta.
+* Jobs de sincronización de contactos y Queues para envío masivo de mensajes.
+* Con esto se podría generar una solución robusta que no dependa de soluciones de terceros, evitando que la aplicación pueda ser bloqueada por SPAM.
+
+## Licencia
+
+Este proyecto está bajo la licencia MIT.
+
+---
+
+Desarrollado con ❤️ usando Laravel.
