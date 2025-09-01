@@ -4,13 +4,21 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ContactController;
 use Illuminate\Support\Facades\Route;
+use League\CommonMark\CommonMarkConverter;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
 Route::get('/dashboard', function () {
-    return view('dashboard');
+        $readmePath = base_path('README.md');
+    $content = file_get_contents($readmePath);
+
+    $converter = new CommonMarkConverter();
+    $html = $converter->convert($content);
+
+    return view('dashboard', ['readme' => $html]);
+    // return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
