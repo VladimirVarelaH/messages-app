@@ -20,9 +20,6 @@ class MessageController extends Controller
             'has_file' => $request->hasFile('file'),
         ]);
 
-        $recipients = array_map('trim', explode(',', $request->recipients[0]));
-        $request->merge(['recipients' => $recipients]);
-
         $request->validate([
             'platform' => 'required|in:telegram,whatsapp,discord,slack',
             'recipients' => 'required|array|min:1',
@@ -30,6 +27,10 @@ class MessageController extends Controller
             'content' => 'required|string|max:500',
             'file' => 'nullable|file|max:10240',
         ]);
+
+        $recipients = array_map('trim', explode(',', $request->recipients[0]));
+        $request->merge(['recipients' => $recipients]);
+
 
         $filePath = null;
         if ($request->hasFile('file')) {
@@ -64,5 +65,17 @@ class MessageController extends Controller
     {
         return view('messages.send');
     }
+
+
+    public function sent()
+    {
+        $messages = Message::where('user_id', Auth::id())
+                        ->latest()
+                        ->get();
+
+        return view('messages.sent', compact('messages'));
+    }
+
+
 
 }

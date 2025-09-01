@@ -32,6 +32,10 @@ class SyncTelegramContacts extends Command
             }
 
             $from = $update['message']['from'];
+            $this->line("Processing user: {$from['id']} - " . 
+                ($from['username'] ?? 'N/A') . 
+                " (" . ($from['first_name'] ?? 'N/A') . ")"
+            );
 
             Contact::updateOrCreate(
                 [
